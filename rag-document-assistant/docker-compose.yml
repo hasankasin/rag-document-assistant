@@ -1,0 +1,38 @@
+version: '3.9'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: rag_api
+    ports:
+      - "8000:8000"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      CHROMA_DIR: /app/chroma_db
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      CHAT_MODEL: ${CHAT_MODEL:-gpt-4-turbo}
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+      - chroma_data:/app/chroma_db
+    command: uvicorn src.api.app:app --host 0.0.0.0 --port 8000 --reload
+  
+  ui:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: rag_ui
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://api:8000
+    volumes:
+      - ./src:/app/src
+    depends_on:
+      - api
+    command: streamlit run src/ui/streamlit_app.py --server.address=0.0.0.0
+
+volumes:
+  chroma_data:
